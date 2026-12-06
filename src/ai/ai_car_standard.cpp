@@ -29,6 +29,7 @@
 #include <cmath>
 #include <algorithm>
 #include <iostream>
+#include <memory>
 
 //used to calculate brake value
 #define MAX_SPEED_DIFF 6.0f

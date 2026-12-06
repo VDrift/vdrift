@@ -24,6 +24,8 @@
 #include "BulletCollision/CollisionShapes/btBoxShape.h"
 #include "cfg/ptree.h"
 
+#include <memory>
+
 static inline std::istream & operator >> (std::istream & lhs, btVector3 & rhs)
 {
 	std::string str;
