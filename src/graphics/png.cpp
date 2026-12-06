@@ -1,7 +1,7 @@
 #include "png.h"
 #include "defer.h"
 
-#include "zlib.h"
+#include "libdeflate.h"
 #include <cassert>
 #include <cstdio>
 
@@ -171,30 +171,27 @@ unsigned LoadPNG(const char * filepath, std::vector<unsigned char> & img,
 
 	// Use the same buffer for decoding, filtering and the final image
 	const unsigned image_size = image_width * y;
-	const unsigned raw_length = image_size + y;
-	const unsigned buffer_length = raw_length + image_width;
-	img.resize(buffer_length);
+	const unsigned raw_size = image_size + y;
+	const unsigned buffer_size = raw_size + image_width; // add extra row for filter decoding
+	img.resize(buffer_size);
 
 	// Decoding buffer
 	unsigned char* raw = img.data() + image_width;
 
 	// Init decoder
-	const unsigned zbuffer_length = 8 * 1024;
-	unsigned char zbuffer[zbuffer_length];
-	z_stream zs;
-	zs.zalloc = Z_NULL;
-	zs.zfree = Z_NULL;
-	zs.opaque = Z_NULL;
-	zs.avail_out = raw_length;
-	zs.next_out = raw;
-	if (inflateInit(&zs) != Z_OK) {
+	libdeflate_decompressor * dcmp = libdeflate_alloc_decompressor();
+	if (dcmp == nullptr) {
 		return 10;
 	}
 	defer {
-		inflateEnd(&zs);
+		libdeflate_free_decompressor(dcmp);
 	};
 
 	// Read and decode IDAT chunks
+	const unsigned compress_bound = libdeflate_deflate_compress_bound(nullptr, raw_size);
+	unsigned char * compressed = new unsigned char[compress_bound];
+	defer { delete[] compressed; };
+	unsigned char * compressed_cur = compressed;
 	while (!feof(file)) {
 		unsigned char in[8];
 		if (fread(in, 1, 8, file) != 8) {
@@ -207,48 +204,39 @@ unsigned LoadPNG(const char * filepath, std::vector<unsigned char> & img,
 			if (length >= TWOGB) {
 				return 11;
 			}
-			// Read and decode
-			while (length) {
-				unsigned avail_in = zbuffer_length;
-				if (avail_in > length)
-					avail_in = length;
-				zs.avail_in = avail_in;
-				zs.next_in = zbuffer;
-				if (fread(zbuffer, 1, avail_in, file) != avail_in) {
-					return 1;
-				};
-				int ret = inflate(&zs, Z_NO_FLUSH);
-				assert(ret != Z_STREAM_ERROR);
-				assert(ret != Z_BUF_ERROR);
-				switch (ret) {
-					case Z_STREAM_END:
-						if (zs.total_out != raw_length) {
-							return 12;
-						}
-						break;
-					case Z_NEED_DICT:
-						return 13;
-					case Z_DATA_ERROR:
-						return 14;
-					case Z_MEM_ERROR:
-						return 15;
-				}
-				length -= avail_in;
+			// Check if chunk fits into buffer
+			if (compressed_cur + length > compressed + compress_bound) {
+				return 12;
 			}
-			// skip crc
+			// Read chunk
+			if (fread(compressed_cur, 1, length, file) != length) {
+				return 1;
+			}
+			compressed_cur += length;
+			// Skip CRC
 			if (fread(in, 1, 4, file) != 4) {
 				return 1;
-			};
+			}
 		}
 		else if (type == IEND) {
 			break;
 		}
 		else {
-			// Skip other chunks + crc
+			// Skip other chunks + CRC
 			if (fseek(file, length + 4, SEEK_CUR) != 0) {
 				return 1;
 			};
 		}
+	}
+
+	// Inflate
+	size_t actual = 0;
+	enum libdeflate_result r = libdeflate_zlib_decompress(dcmp, compressed, compressed_cur - compressed, raw, raw_size, &actual);
+	if (r != LIBDEFLATE_SUCCESS) {
+		return 13;
+	}
+	if (actual != raw_size) {
+		return 14;
 	}
 
 	// Apply filters
@@ -258,7 +246,7 @@ unsigned LoadPNG(const char * filepath, std::vector<unsigned char> & img,
 	for (unsigned row = 0; row < y; ++row) {
 		unsigned char row_filter = *in++;
 		if (unfilter(out, in, pout, image_width, channels, row_filter)) {
-			return 16;
+			return 15;
 		}
 		pout = out;
 		in += image_width;
@@ -287,11 +275,10 @@ const char * LoadPNGError(unsigned ret) {
 		"Image larger than 2 GB",
 		"Inflate init failure",
 		"IDAT too large",
-		"Premature inflate end",
-		"Inflate dict error",
-		"Inflate data error",
-		"Inflate memory error",
-		"Image filter error",
+		"Compressed data exceeds compress bound",
+		"Inflate error",
+		"Inflated size doesn't match uncompressed size",
+		"Image filter error"
 	};
 	if (ret > sizeof(s) / sizeof(s[0])) {
 		ret = 0;
