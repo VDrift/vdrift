@@ -178,16 +178,7 @@ unsigned LoadPNG(const char * filepath, std::vector<unsigned char> & img,
 	// Decoding buffer
 	unsigned char* raw = img.data() + image_width;
 
-	// Init decoder
-	libdeflate_decompressor * dcmp = libdeflate_alloc_decompressor();
-	if (dcmp == nullptr) {
-		return 10;
-	}
-	defer {
-		libdeflate_free_decompressor(dcmp);
-	};
-
-	// Read and decode IDAT chunks
+	// Load IDAT chunks
 	const unsigned compress_bound = libdeflate_deflate_compress_bound(nullptr, raw_size);
 	unsigned char * compressed = new unsigned char[compress_bound];
 	defer { delete[] compressed; };
@@ -202,11 +193,11 @@ unsigned LoadPNG(const char * filepath, std::vector<unsigned char> & img,
 		if (type == IDAT) {
 			// Max idat length check
 			if (length >= TWOGB) {
-				return 11;
+				return 10;
 			}
 			// Check if chunk fits into buffer
 			if (compressed_cur + length > compressed + compress_bound) {
-				return 12;
+				return 11;
 			}
 			// Read chunk
 			if (fread(compressed_cur, 1, length, file) != length) {
@@ -229,9 +220,14 @@ unsigned LoadPNG(const char * filepath, std::vector<unsigned char> & img,
 		}
 	}
 
-	// Inflate
+	// Decompress
+	libdeflate_decompressor * dcmp = libdeflate_alloc_decompressor();
+	if (dcmp == nullptr) {
+		return 12;
+	}
 	size_t actual = 0;
 	enum libdeflate_result r = libdeflate_zlib_decompress(dcmp, compressed, compressed_cur - compressed, raw, raw_size, &actual);
+	libdeflate_free_decompressor(dcmp);
 	if (r != LIBDEFLATE_SUCCESS) {
 		return 13;
 	}
@@ -273,11 +269,11 @@ const char * LoadPNGError(unsigned ret) {
 		"Indexed color not supported",
 		"Interlacing not supported",
 		"Image larger than 2 GB",
-		"Inflate init failure",
 		"IDAT too large",
 		"Compressed data exceeds compress bound",
-		"Inflate error",
-		"Inflated size doesn't match uncompressed size",
+		"Decompressor alloc error",
+		"Decompression error",
+		"Decompressed size does not match uncompressed size",
 		"Image filter error"
 	};
 	if (ret > sizeof(s) / sizeof(s[0])) {
