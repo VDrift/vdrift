@@ -57,20 +57,20 @@ void LoadCapsuleShape(
 	btScalar radius = size[size.minAxis()] * btScalar(0.5);
 	if (axis == 0)
 	{
-		shape.reset(new btCapsuleShapeX(radius, height));
+		shape = std::make_unique<btCapsuleShapeX>(radius, height);
 	}
 	else if (axis == 1)
 	{
-		shape.reset(new btCapsuleShape(radius, height));
+		shape= std::make_unique<btCapsuleShape>(radius, height);
 	}
 	else
 	{
-		shape.reset(new btCapsuleShapeZ(radius, height));
+		shape = std::make_unique<btCapsuleShapeZ>(radius, height);
 	}
 
 	if (!shape_transform.getOrigin().isZero() && !compound)
 	{
-		compound.reset(new btCompoundShape(false));
+		compound = std::make_unique<btCompoundShape>(false);
 	}
 
 	if (compound)
@@ -92,11 +92,11 @@ void LoadBoxShape(
 
 	btVector3 size(1, 1, 1);
 	cfg.get("size", size);
-	shape.reset(new btBoxShape(size * 0.5));
+	shape = std::make_unique<btBoxShape>(size * 0.5);
 
 	if (!shape_transform.getOrigin().isZero() && !compound)
 	{
-		compound.reset(new btCompoundShape(false));
+		compound = std::make_unique<btCompoundShape>(false);
 	}
 
 	if (compound)
@@ -130,11 +130,11 @@ void LoadHullShape(
 
 	if (has_radius > 0)
 	{
-		shape.reset(new btMultiSphereShape(&points[0], &radii[0], points.size()));
+		shape = std::make_unique<btMultiSphereShape>(&points[0], &radii[0], points.size());
 	}
 	else
 	{
-		shape.reset(new btConvexHullShape(&points[0][0], points.size()));
+		shape = std::make_unique<btConvexHullShape>(&points[0][0], points.size());
 	}
 
 	if (compound)
