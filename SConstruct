@@ -71,7 +71,7 @@ elif sys.platform == 'darwin':
 
     env = Environment(ENV = os.environ,
         CPPPATH = ['#src', '#vdrift-mac/Frameworks', '#vdrift-mac/Frameworks/SDL3.framework/Headers', '#vdrift-mac/Libraries'],
-        CCFLAGS = ['-std=c++14', '-Wall', '-Wextra'],
+        CCFLAGS = ['-std=c++17', '-Wall', '-Wextra'],
         CXXFLAGS = Split("$CCFLAGS -Wno-non-virtual-dtor -Wunused-parameter"),
         LIBPATH = ['.'],
         FRAMEWORKPATH = ['vdrift-mac/Frameworks/'],
@@ -119,7 +119,7 @@ elif sys.platform == 'darwin':
 #---------------#
 elif sys.platform in ['win32', 'msys']:
     env = Environment(ENV = os.environ, tools = ['mingw'],
-        CCFLAGS = ['-std=c++14', '-Wall', '-Wextra'],
+        CCFLAGS = ['-std=c++17', '-Wall', '-Wextra'],
         CPPPATH = ['#src', '#vdrift-win/include', '#vdrift-win/bullet'],
         LIBPATH = ['#vdrift-win/dll'],
         #LINKFLAGS = ['-static-libgcc', '-static-libstdc++'],
@@ -135,7 +135,7 @@ elif sys.platform in ['win32', 'msys']:
 else:
     env = Environment(ENV = os.environ,
         CPPPATH = ['#src'],
-        CCFLAGS = ['-std=c++14', '-Wall', '-Wextra'],#, '-pthread'],
+        CCFLAGS = ['-std=c++17', '-Wall', '-Wextra'],#, '-pthread'],
         LIBPATH = ['.', '#lib'],
         #LINKFLAGS = ['-pthread'],
         CC = 'gcc', CXX = 'g++',
