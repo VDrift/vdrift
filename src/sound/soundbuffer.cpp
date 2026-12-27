@@ -189,7 +189,7 @@ bool SoundBuffer::LoadWAV(const std::string & filename, const SoundInfo & sound_
 	}
 
 	// read in our whole sound data chunk
-	auto buffer = std::make_unique<char[]>(buffer_size);
+	auto buffer = std::unique_ptr<char[]>(new char[buffer_size]);
 	file.read(buffer.get() + buffer_offset, size);
 	if (!file)
 	{
@@ -250,7 +250,7 @@ bool SoundBuffer::LoadOGG(const std::string & filename, const SoundInfo & sound_
 
 	// allocate space
 	unsigned int size = info.samples * info.bytespersample;
-	auto buffer = std::make_unique<char[]>(size);
+	auto buffer = std::unique_ptr<char[]>(new char[size]);
 
 	if (bytespersample == 2)
 	{

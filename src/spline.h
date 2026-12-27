@@ -43,10 +43,11 @@ private:
 	{
 		size_t n = points.size ();
 		assert (n > 1);
-		auto a = std::make_unique<T[]>(n);
-		auto b = std::make_unique<T[]>(n);
-		auto c = std::make_unique<T[]>(n);
-		auto r = std::make_unique<T[]>(n);
+		auto buf = std::unique_ptr<T[]>(new T[n * 4]);
+		auto a = buf.get();
+		auto b = a + n;
+		auto c = b + n;
+		auto r = c + n;
 
 		// Fill in the arrays that represent the tridiagonal matrix.
 		// a [0] is not used.

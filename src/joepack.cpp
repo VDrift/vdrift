@@ -63,7 +63,7 @@ bool JoePack::Impl::Load(const string & fn)
 	if (f)
 	{
 		//load header
-		auto versioncstr = std::make_unique<char[]>(versionstr.length() + 1);
+		auto versioncstr = std::unique_ptr<char[]>(new char[versionstr.length() + 1]);
 		f.read(versioncstr.get(), versionstr.length());
 		versioncstr[versionstr.length()] = '\0';
 		if (versionstr != versioncstr.get())
@@ -85,7 +85,7 @@ bool JoePack::Impl::Load(const string & fn)
 
 		//DPRINT(maxstrlen << " max string length");
 
-		auto fnch = std::make_unique<char[]>(maxstrlen + 1);
+		auto fnch = std::unique_ptr<char[]>(new char[maxstrlen + 1]);
 
 		//load FAT
 		fat.reserve(numobjs);

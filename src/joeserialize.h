@@ -1225,7 +1225,7 @@ class BinaryInputSerializer : public SerializerInput
 			(void) name;
 			int strlen = 0;
 			if (!ReadData("length", strlen)) return false;
-			auto inbuffer = std::make_unique<char[]>(strlen + 1);
+			auto inbuffer = std::unique_ptr<char[]>(new char[strlen + 1]);
 			inbuffer[strlen] = '\0';
 			in_.read(inbuffer.get(), strlen * sizeof(char));
 			if (in_.fail() || in_.gcount() != (int)(strlen * sizeof(char)))
