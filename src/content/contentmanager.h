@@ -266,7 +266,7 @@ inline void ContentManager::CacheShared<T>::sweep()
 	auto it = CacheShared<T>::begin();
 	while (it != CacheShared<T>::end())
 	{
-		if (it->second.unique())
+		if (it->second.use_count() == 1)
 			CacheShared<T>::erase(it++);
 		else
 			++it;
